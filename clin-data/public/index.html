@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClinData — 临床科研数据收集系统</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--primary:#0e7490;--primary-dk:#0c6478;--primary-lt:#e0f2fe;--accent:#f59e0b;--success:#10b981;--danger:#ef4444;--text:#1e293b;--text2:#64748b;--border:#e2e8f0;--bg:#f1f5f9;--white:#fff;--sidebar:#0f172a;--sidebar-t:#94a3b8}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:14px}
+.sidebar{width:234px;background:var(--sidebar);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sb-logo{padding:22px 20px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sb-logo-title{font-size:19px;font-weight:800;color:#fff;letter-spacing:-0.5px}
+.sb-logo-title span{color:#22d3ee}
+.sb-logo-sub{font-size:11px;color:rgba(255,255,255,.35);margin-top:3px}
+.sb-study{margin:12px 10px 0;padding:10px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:9px;cursor:pointer}
+.sb-study:hover{background:rgba(255,255,255,.1)}
+.sb-study-lbl{font-size:10px;color:rgba(255,255,255,.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.sb-study-name{font-size:13px;color:#fff;font-weight:600}
+.sb-nav{padding:14px 0;flex:1;overflow-y:auto}
+.sb-section{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.25);padding:10px 20px 6px}
+.sb-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--sidebar-t);font-size:13.5px;border-left:3px solid transparent;transition:.15s}
+.sb-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.sb-item.active{background:rgba(14,116,144,.22);color:#22d3ee;border-left-color:#22d3ee;font-weight:500}
+.sb-item .ico{width:18px;text-align:center;font-size:14px}
+.sb-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);text-align:center;font-size:11px;color:rgba(255,255,255,.2)}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.page-title{font-size:16px;font-weight:700;color:var(--text)}
+.topbar-actions{display:flex;gap:8px}
+.content{flex:1;overflow-y:auto;padding:28px}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:20px}
+.card-title{font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-size:14px;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dk)}
+.btn-secondary{background:#f8fafc;color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:#f1f5f9}
+.btn-success{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}.btn-success:hover{background:#bbf7d0}
+.btn-danger{background:#fef2f2;color:var(--danger);border:1px solid #fecaca}.btn-danger:hover{background:#fee2e2}
+.btn-sm{padding:5px 10px;font-size:12px}
+.fg{margin-bottom:15px}
+.flbl{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:5px}
+.flbl.req::after{content:' *';color:var(--danger)}
+.fc{width:100%;padding:8px 11px;border:1.5px solid var(--border);border-radius:7px;font-size:13.5px;font-family:inherit;outline:none}
+.fc:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,116,144,.1)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead tr{background:#f8fafc}
+th{text-align:left;padding:10px 14px;font-size:11.5px;font-weight:700;color:var(--text2);text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid #f1f5f9}
+tr:last-child td{border-bottom:none}
+.bdg{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600}
+.bdg-success{background:#dcfce7;color:#166534}
+.bdg-info{background:#e0f2fe;color:#0c4a6e}
+.bdg-danger{background:#fee2e2;color:#991b1b}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px}
+.stat-lbl{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;margin-bottom:6px}
+.stat-val{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-1px}
+.progress{height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-bar{height:100%;background:var(--primary);border-radius:3px}
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto}
+.modal-hdr{padding:20px 22px 0;display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;cursor:pointer;font-size:22px;color:var(--text2);padding:2px 6px;border-radius:5px}
+.modal-close:hover{background:#f1f5f9}
+.modal-body{padding:18px 22px}
+.modal-footer{padding:12px 22px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.empty{text-align:center;padding:50px 20px;color:var(--text2)}
+.empty-ico{font-size:38px;margin-bottom:10px;opacity:.4}
+.empty-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+.ft-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:16px}
+.ft-btn{padding:10px 6px;border:2px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;font-size:11.5px;background:#fff;color:var(--text2)}
+.ft-btn:hover,.ft-btn.active{border-color:var(--primary);background:var(--primary-lt);color:var(--primary)}
+.ft-ico{font-size:17px;display:block;margin-bottom:3px}
+.fi{display:flex;align-items:center;gap:10px;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;margin-bottom:7px;background:#fff}
+.fi-ico{width:30px;height:30px;background:var(--primary-lt);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.fi-info{flex:1}
+.fi-name{font-weight:600;font-size:13px}
+.fi-meta{font-size:11.5px;color:var(--text2);margin-top:1px}
+.fi-acts{display:flex;gap:5px;opacity:0}
+.fi:hover .fi-acts{opacity:1}
+.tp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.tp-tab{padding:6px 15px;border:1.5px solid var(--border);border-radius:20px;font-size:12.5px;background:#fff;cursor:pointer;color:var(--text2)}
+.tp-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.tp-tab.filled{border-color:var(--success);color:var(--success)}
+.entry-layout{display:grid;grid-template-columns:210px 1fr;gap:18px;align-items:start}
+.subj-card{border:1.5px solid var(--border);border-radius:9px;padding:11px 13px;cursor:pointer;margin-bottom:6px;background:#fff}
+.subj-card.active{border-color:var(--primary);background:var(--primary-lt)}
+.subj-id{font-weight:700;font-size:13.5px;color:var(--primary)}
+.subj-nm{font-size:11.5px;color:var(--text2)}
+.dfg-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.1px;color:var(--primary);border-bottom:2px solid var(--primary-lt);padding-bottom:7px;margin-bottom:14px}
+.rg,.cg{display:flex;flex-direction:column;gap:7px}
+.ro,.co{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ro input,.co input{width:15px;height:15px;accent-color:var(--primary)}
+.chk-inline{display:flex;align-items:center;gap:7px;cursor:pointer}
+.req-star{color:var(--danger)}
+.toast-ct{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{background:#1e293b;color:#fff;padding:11px 18px;border-radius:9px;font-size:13px;animation:tin .2s ease}
+.toast.success{border-left:3px solid var(--success)}
+.toast.error{border-left:3px solid var(--danger)}
+@keyframes tin{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-title">Clin<span>Data</span></div>
+    <div class="sb-logo-sub">临床科研数据收集系统 v2.0 · 后端持久化</div>
+  </div>
+  <div class="sb-study" onclick="showPage('studies')" id="sbStudy">
+    <div class="sb-study-lbl">当前研究项目</div>
+    <div class="sb-study-name" id="sbStudyName">— 加载中 —</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">工作台</div>
+    <div class="sb-item active" data-page="dashboard" onclick="showPage('dashboard')"><span class="ico">📊</span>仪表盘</div>
+    <div class="sb-section">研究配置</div>
+    <div class="sb-item" data-page="settings" onclick="showPage('settings')"><span class="ico">⚙️</span>研究设置</div>
+    <div class="sb-item" data-page="formbuilder" onclick="showPage('formbuilder')"><span class="ico">📋</span>表单设计</div>
+    <div class="sb-section">数据管理</div>
+    <div class="sb-item" data-page="subjects" onclick="showPage('subjects')"><span class="ico">👥</span>受试者管理</div>
+    <div class="sb-item" data-page="entry" onclick="showPage('entry')"><span class="ico">✏️</span>数据录入</div>
+    <div class="sb-item" data-page="export" onclick="showPage('export')"><span class="ico">📤</span>数据导出</div>
+    <div class="sb-section">系统</div>
+    <div class="sb-item" data-page="studies" onclick="showPage('studies')"><span class="ico">🔬</span>研究项目管理</div>
+  </nav>
+  <div class="sb-footer"><div class="sb-footer-txt">数据存储于后端服务器 · 安全持久化</div></div>
+</aside>
+
+<main class="main">
+  <header class="topbar"><div class="page-title" id="pageTitle">仪表盘</div><div class="topbar-actions" id="topbarActions"></div></header>
+  <div class="content" id="mainContent"></div>
+</main>
+<div id="modalCt"></div>
+<div class="toast-ct" id="toastCt"></div>
+
+<script>
+// API 基础地址
+const API_BASE = '/api';
+
+async function apiFetch(endpoint, opts = {}) {
+  const res = await fetch(`${API_BASE}${endpoint}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err || '请求失败');
+  }
+  return res.json();
+}
+
+let appData = { studies: [], subjects: [], records: [] };
+let curStudy = null;
+let entryState = { subjId: null, tp: null };
+let currentPage = 'dashboard';
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 8); }
+function toast(msg, type = 'success') {
+  const c = document.getElementById('toastCt');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function ds() { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
+function dlFile(name, content, mime) {
+  const b = new Blob([content], { type: mime });
+  const u = URL.createObjectURL(b);
+  const a = document.createElement('a');
+  a.href = u; a.download = name; a.click();
+  URL.revokeObjectURL(u);
+}
+function dlCSV(rows, filename) {
+  const bom = '\uFEFF';
+  const csv = bom + rows.map(r => r.map(c => {
+    const s = String(c == null ? '' : c);
+    return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\r\n');
+  dlFile(filename, csv, 'text/csv;charset=utf-8');
+}
+
+async function loadAppData() {
+  try {
+    const data = await apiFetch('/data');
+    appData = { studies: data.studies || [], subjects: data.subjects || [], records: data.records || [] };
+    const savedId = localStorage.getItem('clin_cur_study_id');
+    if (savedId) curStudy = appData.studies.find(s => s.id === savedId) || null;
+    if (!curStudy && appData.studies.length) curStudy = appData.studies[0];
+    updateSidebarStudy();
+    return true;
+  } catch (e) {
+    toast('加载数据失败: ' + e.message, 'error');
+    return false;
+  }
+}
+
+function updateSidebarStudy() {
+  document.getElementById('sbStudyName').textContent = curStudy ? curStudy.name : '— 请选择研究 —';
+}
+
+async function refreshCurrentPage() {
+  await loadAppData();
+  if (currentPage && typeof window[`render_${currentPage}`] === 'function') {
+    const content = window[`render_${currentPage}`]();
+    document.getElementById('mainContent').innerHTML = content;
+  } else {
+    showPage(currentPage);
+  }
+}
+
+async function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+  const titles = { dashboard: '仪表盘', studies: '研究项目管理', settings: '研究设置', formbuilder: '表单设计', subjects: '受试者管理', entry: '数据录入', export: '数据导出' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  const actionsDiv = document.getElementById('topbarActions');
+  actionsDiv.innerHTML = '';
+  if (page === 'subjects' && curStudy) actionsDiv.innerHTML = `<button class="btn btn-primary" onclick="showSubjModal()">＋ 添加受试者</button>`;
+  if (page === 'studies') actionsDiv.innerHTML = `<button class="btn btn-primary" onclick="showNewStudyModal()">＋ 新建研究</button>`;
+  if (page === 'formbuilder' && curStudy) actionsDiv.innerHTML = `<button class="btn btn-primary" onclick="showFieldModal(null,'text')">＋ 添加字段</button>`;
+  if (page === 'export' && curStudy) actionsDiv.innerHTML = `<button class="btn btn-secondary" onclick="exportBackup()">📦 备份数据</button>`;
+  await loadAppData();
+  const renderFn = window[`render_${page}`];
+  if (renderFn) document.getElementById('mainContent').innerHTML = renderFn();
+  else document.getElementById('mainContent').innerHTML = `<div class="card"><div class="empty">页面错误</div></div>`;
+}
+
+function requireStudy() {
+  if (!curStudy) return `<div class="card"><div class="empty"><div class="empty-ico">🔬</div><div class="empty-title">请先选择研究项目</div><p>点击左侧"研究项目管理"创建或选择研究</p><button class="btn btn-primary" onclick="showPage('studies')">管理研究</button></div></div>`;
+  return null;
+}
+
+// 仪表盘渲染
+window.render_dashboard = function() {
+  if (!curStudy) return requireStudy() || '';
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  const fields = curStudy.fields || [];
+  const filledSet = new Set(recs.map(r => `${r.subjId}_${r.tp}`));
+  const total = subjs.length * tps.length;
+  const filled = filledSet.size;
+  const pct = total > 0 ? Math.round(filled/total*100) : 0;
+  const active = subjs.filter(s => s.status === 'active').length;
+  const done = subjs.filter(s => s.status === 'completed').length;
+  const recent = [...recs].sort((a,b) => b.updatedAt - a.updatedAt).slice(0,6);
+
+  // 生成受试者下拉选项
+  let subjectOptions = '<option value="">-- 请选择受试者 --</option>';
+  subjs.forEach(s => {
+    subjectOptions += `<option value="${s.id}">${esc(s.subjectId)} ${s.name ? '('+esc(s.name)+')' : ''}</option>`;
+  });
+
+  return `
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-lbl">受试者总数</div><div class="stat-val">${subjs.length}</div><div class="stat-sub">${active} 活跃 · ${done} 已完成</div></div>
+    <div class="stat-card"><div class="stat-lbl">随访时间点</div><div class="stat-val">${tps.length}</div><div class="stat-sub">${fields.length} 个数据字段</div></div>
+    <div class="stat-card"><div class="stat-lbl">已录入条目</div><div class="stat-val">${filled}</div><div class="stat-sub">共 ${total} 个预期记录</div></div>
+    <div class="stat-card"><div class="stat-lbl">总体完成率</div><div class="stat-val">${pct}%</div><div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div></div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:18px; margin-bottom:20px">
+    <div class="card">
+      <div class="card-title">📅 各时间点完成情况</div>
+      ${tps.length===0 ? '<p style="color:var(--text2);font-size:13px">尚未设置随访时间点</p>' : 
+        tps.map(tp => {
+          const n = recs.filter(r=>r.tp===tp).length;
+          const p = subjs.length>0 ? Math.round(n/subjs.length*100) : 0;
+          return `<div style="margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+              <span style="font-size:13px;font-weight:600">${esc(tp)}</span>
+              <span style="font-size:12px;color:var(--text2)">${n} / ${subjs.length}</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${p}%"></div></div>
+          </div>`;
+        }).join('')
+      }
+    </div>
+    <div class="card">
+      <div class="card-title">⏱️ 最近录入记录</div>
+      ${recent.length===0 ? '<p style="color:var(--text2);font-size:13px">暂无录入记录</p>' :
+        recent.map(r => {
+          const s = subjs.find(s=>s.id===r.subjId);
+          const d = new Date(r.updatedAt);
+          return `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px">
+            <div><strong>${esc(s?s.subjectId:'?')}</strong><span style="color:var(--text2);margin-left:8px">${esc(r.tp)}</span></div>
+            <span style="color:var(--text2)">${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</span>
+          </div>`;
+        }).join('')
+      }
+    </div>
+  </div>
+
+  <!-- 新增：受试者数据查看卡片 -->
+  <div class="card">
+    <div class="card-title">🔍 查看受试者所有数据</div>
+    <div style="margin-bottom:15px">
+      <label style="font-weight:600; margin-right:10px">选择受试者：</label>
+      <select id="dashboard_subject_selector" class="fc" style="width:auto; min-width:200px; display:inline-block" onchange="showSubjectAllData(this.value)">
+        ${subjectOptions}
+      </select>
+    </div>
+    <div id="dashboard_subject_data_area" style="overflow-x:auto; margin-top:12px">
+      <div class="empty" style="padding:30px">请从上方选择一个受试者</div>
+    </div>
+  </div>
+  `;
+};
+
+// 研究项目管理
+window.render_studies = function() {
+  const studies = appData.studies;
+  if (studies.length === 0) return `<div class="card"><div class="empty"><div class="empty-ico">🔬</div><div class="empty-title">还没有研究项目</div><p>点击右上角"新建研究"开始</p><button class="btn btn-primary" onclick="showNewStudyModal()">＋ 新建研究</button></div></div>`;
+  return `<div class="card"><div class="section-hdr"><div class="section-title">所有研究项目 (${studies.length})</div><button class="btn btn-primary btn-sm" onclick="showNewStudyModal()">＋ 新建研究</button></div>
+  <div class="tbl-wrap"><table><thead><tr><th>研究名称</th><th>时间点数</th><th>字段数</th><th>受试者数</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+  ${studies.map(s => { const subjCnt = appData.subjects.filter(x => x.studyId === s.id).length; const d = new Date(s.createdAt); const isCur = curStudy && curStudy.id === s.id; return `<tr><td><span style="font-weight:600">${esc(s.name)}</span>${isCur ? '&nbsp;<span class="bdg bdg-info">当前</span>' : ''}${s.description ? `<div style="font-size:11.5px;color:var(--text2)">${esc(s.description)}</div>` : ''}</td><td>${(s.timePoints || []).length}</td><td>${(s.fields || []).length}</td><td>${subjCnt}</td><td>${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}</td><td><div style="display:flex;gap:5px">${!isCur ? `<button class="btn btn-success btn-sm" onclick="selStudy('${s.id}')">切换</button>` : ''}<button class="btn btn-secondary btn-sm" onclick="showEditStudyModal('${s.id}')">设置</button><button class="btn btn-danger btn-sm" onclick="delStudy('${s.id}')">删除</button></div></td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+};
+
+async function selStudy(id) {
+  const s = appData.studies.find(x => x.id === id);
+  if (s) {
+    curStudy = s;
+    localStorage.setItem('clin_cur_study_id', id);
+    updateSidebarStudy();
+    await refreshCurrentPage();
+    showPage('dashboard');
+  }
+}
+
+async function delStudy(id) {
+  if (!confirm('删除研究将级联删除所有受试者及数据，不可恢复！')) return;
+  try {
+    await apiFetch(`/studies/${id}`, { method: 'DELETE' });
+    if (curStudy && curStudy.id === id) {
+      curStudy = null;
+      localStorage.removeItem('clin_cur_study_id');
+    }
+    await refreshCurrentPage();
+    showPage('studies');
+    toast('研究已删除');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+function showNewStudyModal(editId = null) {
+  const s = editId ? appData.studies.find(x => x.id === editId) : null;
+  const tpTxt = s ? (s.timePoints || []).join('\n') : '基线\n第4周\n第8周\n第12周';
+  showModal(`<div class="modal"><div class="modal-hdr"><div class="modal-title">${s ? '编辑研究设置' : '新建研究项目'}</div><button class="modal-close" onclick="closeModal()">×</button></div>
+  <div class="modal-body"><input type="hidden" id="m_studyId" value="${s ? s.id : ''}"><div class="fg"><label class="flbl req">研究名称</label><input class="fc" id="m_sName" value="${s ? esc(s.name) : ''}"></div>
+  <div class="fg"><label class="flbl">研究描述</label><textarea class="fc" id="m_sDesc" rows="2">${s ? esc(s.description || '') : ''}</textarea></div>
+  <div class="fg"><label class="flbl">随访时间点 / 研究阶段</label><div style="font-size:12px;color:var(--text2);margin-bottom:6px">每行一个时间点</div><textarea class="fc" id="m_sTP" rows="7">${esc(tpTxt)}</textarea></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveStudy()">${s ? '保存修改' : '创建研究'}</button></div></div>`);
+}
+function showEditStudyModal(id) { showNewStudyModal(id); }
+
+async function saveStudy() {
+  const name = document.getElementById('m_sName').value.trim();
+  if (!name) return toast('请输入研究名称', 'error');
+  const editId = document.getElementById('m_studyId').value;
+  const desc = document.getElementById('m_sDesc').value.trim();
+  const tps = document.getElementById('m_sTP').value.split('\n').map(t => t.trim()).filter(Boolean);
+  const studyData = { name, description: desc, timePoints: tps, fields: (editId ? (appData.studies.find(s => s.id === editId)?.fields || []) : []) };
+  try {
+    if (editId) {
+      studyData.id = editId;
+      await apiFetch(`/studies/${editId}`, { method: 'PUT', body: studyData });
+    } else {
+      await apiFetch('/studies', { method: 'POST', body: studyData });
+    }
+    await refreshCurrentPage();
+    closeModal();
+    toast(editId ? '研究已更新' : '研究已创建');
+    if (!editId && appData.studies.length) {
+      const newStudy = appData.studies.find(s => s.name === name);
+      if (newStudy) selStudy(newStudy.id);
+    } else if (editId && curStudy && curStudy.id === editId) {
+      curStudy = appData.studies.find(s => s.id === editId);
+      updateSidebarStudy();
+    }
+    showPage('studies');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// 研究设置
+window.render_settings = function() {
+  if (!curStudy) return requireStudy() || '';
+  const tpTxt = (curStudy.timePoints || []).join('\n');
+  return `<div class="card"><div class="card-title">⚙️ 研究基本信息</div><div class="frow"><div class="fg"><label class="flbl req">研究名称</label><input class="fc" id="s_name" value="${esc(curStudy.name)}"></div><div class="fg"><label class="flbl">研究描述</label><input class="fc" id="s_desc" value="${esc(curStudy.description || '')}"></div></div></div>
+  <div class="card"><div class="card-title">📅 随访时间点 / 研究阶段</div><p style="font-size:13px;color:var(--text2);margin-bottom:10px">每行一个时间点</p><textarea class="fc" id="s_tp" rows="9">${esc(tpTxt)}</textarea></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:24px"><button class="btn btn-secondary" onclick="showPage('settings')">取消</button><button class="btn btn-primary" onclick="saveSettings()">💾 保存设置</button></div>
+  <div class="card" style="border-color:#fecaca"><div class="card-title" style="color:var(--danger)">⚠️ 数据备份与恢复</div><p style="font-size:13px;color:var(--text2);margin-bottom:14px">建议定期备份数据</p><div style="display:flex;gap:8px"><button class="btn btn-danger" onclick="exportBackup()">📦 导出完整备份 (JSON)</button><button class="btn btn-secondary" onclick="document.getElementById('impBkp').click()">📥 从备份文件恢复</button><input type="file" id="impBkp" accept=".json" style="display:none" onchange="importBackup(event)"></div></div>`;
+};
+
+async function saveSettings() {
+  const name = document.getElementById('s_name').value.trim();
+  if (!name) return toast('请输入研究名称', 'error');
+  const desc = document.getElementById('s_desc').value.trim();
+  const tps = document.getElementById('s_tp').value.split('\n').map(t => t.trim()).filter(Boolean);
+  try {
+    await apiFetch(`/studies/${curStudy.id}`, { method: 'PUT', body: { ...curStudy, name, description: desc, timePoints: tps } });
+    await refreshCurrentPage();
+    toast('设置已保存');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// 表单设计
+window.render_formbuilder = function() {
+  if (!curStudy) return requireStudy() || '';
+  const fields = curStudy.fields || [];
+  const groups = {};
+  fields.forEach(f => { const g = f.group || '基本信息'; if (!groups[g]) groups[g] = []; groups[g].push(f); });
+  const FT = { text: { lbl: '单行文本', ico: '📝' }, number: { lbl: '数字', ico: '🔢' }, date: { lbl: '日期', ico: '📅' }, datetime: { lbl: '日期+时间', ico: '🕐' }, select: { lbl: '下拉选择', ico: '▽' }, radio: { lbl: '单选', ico: '⭕' }, checkbox: { lbl: '多选', ico: '☑️' }, textarea: { lbl: '多行文本', ico: '📄' } };
+  return `<div style="display:grid;grid-template-columns:260px 1fr;gap:18px"><div><div class="card" style="position:sticky;top:0"><div class="card-title">添加新字段</div><div class="ft-grid">${Object.entries(FT).map(([k, v]) => `<button class="ft-btn" onclick="showFieldModal(null,'${k}')"><span class="ft-ico">${v.ico}</span>${v.lbl}</button>`).join('')}</div><div class="divider"></div><div>字段总数：${fields.length}</div></div></div><div>${fields.length === 0 ? '<div class="card"><div class="empty"><div class="empty-ico">📋</div><div class="empty-title">还没有字段</div><p>从左侧选择字段类型</p></div></div>' : Object.keys(groups).map(g => `<div class="card"><div class="card-title">📂 ${esc(g)}</div>${groups[g].map(f => `<div class="fi"><div class="fi-ico">${FT[f.type]?.ico || '📝'}</div><div class="fi-info"><div class="fi-name">${esc(f.label)}${f.required ? '<span class="bdg bdg-danger" style="font-size:10px;margin-left:6px">必填</span>' : ''}</div><div class="fi-meta">${FT[f.type]?.lbl || f.type} ${f.unit ? `· 单位:${f.unit}` : ''}</div></div><div class="fi-acts"><button class="btn btn-secondary btn-sm" onclick="showFieldModal('${f.id}')">编辑</button><button class="btn btn-danger btn-sm" onclick="delField('${f.id}')">删除</button></div></div>`).join('')}</div>`).join('')}</div></div>`;
+};
+
+async function delField(fid) {
+  if (!confirm('删除字段将影响已有数据？')) return;
+  const newFields = (curStudy.fields || []).filter(f => f.id !== fid);
+  try {
+    await apiFetch(`/studies/${curStudy.id}`, { method: 'PUT', body: { ...curStudy, fields: newFields } });
+    await refreshCurrentPage();
+    toast('字段已删除');
+    showPage('formbuilder');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+function showFieldModal(fieldId, defType) {
+  const f = fieldId ? (curStudy.fields || []).find(x => x.id === fieldId) : null;
+  const type = f ? f.type : (defType || 'text');
+  const hasOpts = ['select', 'radio', 'checkbox'].includes(type);
+  const optsVal = f && f.options ? f.options.join('\n') : '';
+  showModal(`<div class="modal modal-lg"><div class="modal-hdr"><div class="modal-title">${f ? '编辑字段' : '添加字段'}</div><button class="modal-close" onclick="closeModal()">×</button></div><div class="modal-body"><input type="hidden" id="m_fid" value="${f ? f.id : ''}"><input type="hidden" id="m_ftype" value="${type}"><div class="frow"><div class="fg"><label class="flbl req">字段标签</label><input class="fc" id="m_flbl" value="${f ? esc(f.label) : ''}"></div><div class="fg"><label class="flbl">变量名</label><input class="fc" id="m_fname" value="${f ? esc(f.name) : ''}"></div></div><div class="frow"><div class="fg"><label class="flbl">所属分组</label><input class="fc" id="m_fgrp" value="${f && f.group ? esc(f.group) : '基本信息'}"></div><div class="fg"><label class="flbl">单位</label><input class="fc" id="m_funit" value="${f && f.unit ? esc(f.unit) : ''}"></div></div>${hasOpts ? `<div class="fg"><label class="flbl req">选项列表</label><textarea class="fc" id="m_fopts" rows="5">${esc(optsVal)}</textarea></div>` : ''}<div class="fg"><label class="flbl">字段提示</label><input class="fc" id="m_fdesc" value="${f && f.description ? esc(f.description) : ''}"></div><label class="chk-inline"><input type="checkbox" id="m_freq" ${f && f.required ? 'checked' : ''}> 必填</label></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveField()">保存</button></div></div>`);
+}
+
+async function saveField() {
+  const lbl = document.getElementById('m_flbl').value.trim();
+  if (!lbl) return toast('请输入字段标签', 'error');
+  let name = document.getElementById('m_fname').value.trim();
+  if (!name) name = lbl.replace(/\s+/g, '_').replace(/[^\w\u4e00-\u9fa5]/g, '').toLowerCase() || 'field_' + uid().substr(0, 5);
+  const type = document.getElementById('m_ftype').value;
+  const group = document.getElementById('m_fgrp').value.trim() || '基本信息';
+  const unit = document.getElementById('m_funit').value.trim();
+  const desc = document.getElementById('m_fdesc').value.trim();
+  const required = document.getElementById('m_freq').checked;
+  let options;
+  if (['select', 'radio', 'checkbox'].includes(type)) {
+    options = document.getElementById('m_fopts').value.split('\n').map(o => o.trim()).filter(Boolean);
+    if (!options.length) return toast('请至少添加一个选项', 'error');
+  }
+  const editId = document.getElementById('m_fid').value;
+  const fields = [...(curStudy.fields || [])];
+  if (editId) {
+    const idx = fields.findIndex(f => f.id === editId);
+    if (idx !== -1) fields[idx] = { ...fields[idx], label: lbl, name, type, group, unit, description: desc, required, ...(options ? { options } : {}) };
+  } else {
+    fields.push({ id: uid(), label: lbl, name, type, group, unit, description: desc, required, ...(options ? { options } : {}) });
+  }
+  try {
+    await apiFetch(`/studies/${curStudy.id}`, { method: 'PUT', body: { ...curStudy, fields } });
+    await refreshCurrentPage();
+    closeModal();
+    toast(editId ? '字段已更新' : '字段已添加');
+    showPage('formbuilder');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// 受试者管理
+window.render_subjects = function() {
+  if (!curStudy) return requireStudy() || '';
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  if (!subjs.length) return `<div class="card"><div class="empty"><div class="empty-ico">👥</div><div class="empty-title">还没有受试者</div><button class="btn btn-primary" onclick="showSubjModal()">＋ 添加受试者</button></div></div>`;
+  return `<div class="card"><div class="section-hdr"><div class="section-title">受试者列表</div></div>
+  <div class="tbl-wrap"><table><thead><tr><th>编号</th><th>姓名</th><th>入组日期</th><th>状态</th><th>完成率</th>${tps.map(tp => `<th>${esc(tp)}</th>`).join('')}<th>操作</th></tr></thead><tbody>
+  ${subjs.map(s => { const sr = recs.filter(r => r.subjId === s.id).map(r => r.tp); const p = tps.length ? Math.round(sr.length / tps.length * 100) : 0; return `<tr><td><strong>${esc(s.subjectId)}</strong></td><td>${esc(s.name || '')}</td><td>${s.enrolledAt || ''}</td><td>${s.status === 'active' ? '<span class="bdg bdg-success">活跃</span>' : s.status === 'completed' ? '<span class="bdg bdg-info">已完成</span>' : '<span class="bdg bdg-danger">脱落</span>'}</td><td><div class="progress" style="width:52px"><div class="progress-bar" style="width:${p}%"></div></div> ${p}%</td>${tps.map(tp => `<td style="text-align:center">${sr.includes(tp) ? '✓' : '○'}</td>`).join('')}<td><button class="btn btn-secondary btn-sm" onclick="showSubjModal('${s.id}')">编辑</button><button class="btn btn-danger btn-sm" onclick="delSubj('${s.id}')">删除</button></td></tr>`; }).join('')}
+  </tbody></table></div></div>`;
+};
+
+async function showSubjModal(id) {
+  const s = id ? appData.subjects.find(x => x.id === id) : null;
+  showModal(`<div class="modal"><div class="modal-hdr"><div class="modal-title">${s ? '编辑受试者' : '添加受试者'}</div><button class="modal-close" onclick="closeModal()">×</button></div>
+  <div class="modal-body"><input type="hidden" id="m_sid" value="${s ? s.id : ''}"><div class="frow"><div class="fg"><label class="flbl req">受试者编号</label><input class="fc" id="m_sId" value="${s ? esc(s.subjectId) : ''}"></div><div class="fg"><label class="flbl">姓名 / 标识</label><input class="fc" id="m_sNm" value="${s ? esc(s.name || '') : ''}"></div></div>
+  <div class="frow"><div class="fg"><label class="flbl">入组日期</label><input type="date" class="fc" id="m_sEn" value="${s ? s.enrolledAt || '' : new Date().toISOString().split('T')[0]}"></div><div class="fg"><label class="flbl">状态</label><select class="fc" id="m_sSt"><option value="active" ${!s || s.status === 'active' ? 'selected' : ''}>活跃</option><option value="completed" ${s && s.status === 'completed' ? 'selected' : ''}>已完成</option><option value="withdrawn" ${s && s.status === 'withdrawn' ? 'selected' : ''}>脱落/退出</option></select></div></div>
+  <div class="fg"><label class="flbl">性别</label><select class="fc" id="m_sSex"><option value="" ${!s || !s.sex ? 'selected' : ''}>未填写</option><option value="男" ${s && s.sex === '男' ? 'selected' : ''}>男</option><option value="女" ${s && s.sex === '女' ? 'selected' : ''}>女</option></select></div>
+  <div class="fg"><label class="flbl">备注</label><textarea class="fc" id="m_sNote" rows="2">${s ? esc(s.notes || '') : ''}</textarea></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal()">取消</button><button class="btn btn-primary" onclick="saveSubj()">${s ? '保存修改' : '添加受试者'}</button></div></div>`);
+}
+
+async function saveSubj() {
+  const sid = document.getElementById('m_sId').value.trim();
+  if (!sid) return toast('请输入受试者编号', 'error');
+  const editId = document.getElementById('m_sid').value;
+  const dup = appData.subjects.find(s => s.subjectId === sid && s.studyId === curStudy.id && s.id !== editId);
+  if (dup) return toast('此编号已存在', 'error');
+  const data = {
+    studyId: curStudy.id,
+    subjectId: sid,
+    name: document.getElementById('m_sNm').value.trim(),
+    enrolledAt: document.getElementById('m_sEn').value,
+    status: document.getElementById('m_sSt').value,
+    sex: document.getElementById('m_sSex').value,
+    notes: document.getElementById('m_sNote').value.trim()
+  };
+  try {
+    if (editId) {
+      await apiFetch(`/subjects/${editId}`, { method: 'PUT', body: data });
+    } else {
+      await apiFetch('/subjects', { method: 'POST', body: data });
+    }
+    await refreshCurrentPage();
+    closeModal();
+    toast(editId ? '受试者已更新' : '受试者已添加');
+    showPage('subjects');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+async function delSubj(id) {
+  if (!confirm('确定删除此受试者？该受试者的所有数据记录也将删除。')) return;
+  try {
+    await apiFetch(`/subjects/${id}`, { method: 'DELETE' });
+    await refreshCurrentPage();
+    toast('受试者已删除');
+    showPage('subjects');
+  } catch (e) {
+    toast(e.message, 'error');
+  }
+}
+
+// 数据录入
+window.render_entry = function() {
+  if (!curStudy) return requireStudy() || '';
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  const fields = curStudy.fields || [];
+  if (!subjs.length) return `<div class="card"><div class="empty"><div class="empty-ico">✏️</div><div class="empty-title">请先添加受试者</div><p>前往受试者管理添加受试者后再进行数据录入</p><button class="btn btn-primary" onclick="showPage('subjects')">去添加受试者</button></div></div>`;
+  if (!tps.length || !fields.length) return `<div class="card"><div class="empty"><div class="empty-ico">📋</div><div class="empty-title">请先完成研究配置</div><p>需要设定时间点（研究设置）和数据字段（表单设计）后才能录入数据</p><button class="btn btn-secondary" onclick="showPage('settings')">去研究设置</button><button class="btn btn-primary" onclick="showPage('formbuilder')">去表单设计</button></div></div>`;
+
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const curRec = (entryState.subjId && entryState.tp) ? recs.find(r => r.subjId === entryState.subjId && r.tp === entryState.tp) : null;
+  const selSubj = subjs.find(s => s.id === entryState.subjId);
+  const grouped = {};
+  fields.forEach(f => { const g = f.group || '基本信息'; if (!grouped[g]) grouped[g] = []; grouped[g].push(f); });
+
+  const FT = { text: '单行文本', number: '数字', date: '日期', datetime: '日期+时间', select: '下拉选择', radio: '单选', checkbox: '多选', textarea: '多行文本' };
+  const renderEF = (f, rec) => {
+    const val = rec && rec.data ? (rec.data[f.id] !== undefined ? rec.data[f.id] : '') : '';
+    const reqS = f.required ? '<span class="req-star">*</span>' : '';
+    const hint = f.description ? `<div style="font-size:11.5px;color:var(--text2);margin-top:3px">${esc(f.description)}</div>` : '';
+    const unit = f.unit ? `<span style="font-size:12px;color:var(--text2);margin-left:7px">${esc(f.unit)}</span>` : '';
+    let inp = '';
+    switch (f.type) {
+      case 'text': inp = `<input class="fc" name="${f.id}" value="${esc(String(val))}" ${f.required ? 'required' : ''}>`; break;
+      case 'number': inp = `<div style="display:flex;align-items:center"><input type="number" class="fc" style="max-width:180px" name="${f.id}" value="${esc(String(val))}" ${f.required ? 'required' : ''} step="any">${unit}</div>`; break;
+      case 'date': inp = `<input type="date" class="fc" style="max-width:200px" name="${f.id}" value="${esc(String(val))}" ${f.required ? 'required' : ''}>`; break;
+      case 'datetime': inp = `<input type="datetime-local" class="fc" style="max-width:220px" name="${f.id}" value="${esc(String(val))}" ${f.required ? 'required' : ''}>`; break;
+      case 'textarea': inp = `<textarea class="fc" name="${f.id}" rows="3" ${f.required ? 'required' : ''}>${esc(String(val))}</textarea>`; break;
+      case 'select': {
+        const opts = (f.options || []).map(o => `<option ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('');
+        inp = `<select class="fc" name="${f.id}" ${f.required ? 'required' : ''}><option value="">— 请选择 —</option>${opts}</select>`;
+        break;
+      }
+      case 'radio': {
+        const rvs = Array.isArray(val) ? val : [val];
+        inp = `<div class="rg">${(f.options || []).map(o => `<label class="ro"><input type="radio" name="${f.id}" value="${esc(o)}" ${rvs.includes(o) ? 'checked' : ''} ${f.required ? 'required' : ''}>${esc(o)}</label>`).join('')}</div>`;
+        break;
+      }
+      case 'checkbox': {
+        const cvs = Array.isArray(val) ? val : (val ? [val] : []);
+        inp = `<div class="cg">${(f.options || []).map(o => `<label class="co"><input type="checkbox" name="${f.id}" value="${esc(o)}" ${cvs.includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div>`;
+        break;
+      }
+      default: inp = `<input class="fc" name="${f.id}" value="${esc(String(val))}">`;
+    }
+    return `<div class="fg"><label class="flbl">${esc(f.label)} ${reqS}</label>${inp}${hint}</div>`;
+  };
+
+  return `<div class="entry-layout"><div><div class="card" style="padding:14px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;margin-bottom:10px">选择受试者</div><input class="fc" id="subjSearch" placeholder="🔍 搜索编号/姓名" oninput="filterSubjects(this.value)" style="margin-bottom:10px"><div id="subjList">${subjs.map(s => { const sr = recs.filter(r => r.subjId === s.id).length; return `<div class="subj-card ${s.id === entryState.subjId ? 'active' : ''}" id="sc_${s.id}" onclick="selSubj2('${s.id}')"><div class="subj-id">${esc(s.subjectId)}</div><div class="subj-nm">${esc(s.name || '')}&nbsp;·&nbsp;${sr}/${tps.length}</div></div>`; }).join('')}</div></div></div>
+  <div>${!entryState.subjId ? `<div class="card"><div class="empty"><div class="empty-ico">👈</div><div class="empty-title">请从左侧选择受试者</div></div></div>` : `<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:14px"><div><div style="font-size:16px;font-weight:700">${esc(selSubj?.subjectId || '')} <span style="font-size:14px;font-weight:400;color:var(--text2)">${esc(selSubj?.name || '')}</span></div><div style="font-size:12px;color:var(--text2);margin-top:2px">请选择随访时间点后开始录入数据</div></div><div style="font-size:12px;color:var(--text2)">已完成 ${recs.filter(r => r.subjId === entryState.subjId).length} / ${tps.length} 个时间点</div></div>
+  <div class="tp-tabs">${tps.map(tp => { const haR = recs.some(r => r.subjId === entryState.subjId && r.tp === tp); const isAct = tp === entryState.tp; return `<button class="tp-tab ${isAct ? 'active' : ''} ${haR && !isAct ? 'filled' : ''}" onclick="selTP('${esc(tp)}')">${esc(tp)}${haR ? ' ✓' : ''}</button>`; }).join('')}</div>
+  ${!entryState.tp ? `<div style="text-align:center;padding:36px;color:var(--text2)">请选择上方时间点</div>` : `<form id="entryForm" onsubmit="submitEntry(event)">${Object.entries(grouped).map(([g, fs]) => `<div style="margin-bottom:22px"><div class="dfg-title">${esc(g)}</div>${fs.map(f => renderEF(f, curRec)).join('')}</div>`).join('')}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--border)">${curRec ? `<button type="button" class="btn btn-danger" onclick="delRec('${curRec.id}')">🗑️ 清除此次记录</button>` : ''}<button type="submit" class="btn btn-primary">💾 保存数据</button></div></form>`}</div>`}</div></div>`;
+};
+
+function filterSubjects(q) {
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const ql = q.toLowerCase();
+  document.querySelectorAll('[id^=sc_]').forEach(el => {
+    const sid = el.id.replace('sc_', '');
+    const s = subjs.find(x => x.id === sid);
+    if (!s) return;
+    const match = !q || s.subjectId.toLowerCase().includes(ql) || (s.name || '').toLowerCase().includes(ql);
+    el.style.display = match ? '' : 'none';
+  });
+}
+function selSubj2(id) { entryState.subjId = id; entryState.tp = null; showPage('entry'); }
+function selTP(tp) { entryState.tp = tp; showPage('entry'); }
+
+async function submitEntry(e) {
+  e.preventDefault();
+  const form = document.getElementById('entryForm');
+  const fields = curStudy.fields || [];
+  const data = {};
+  fields.forEach(f => {
+    if (f.type === 'checkbox') {
+      data[f.id] = [...form.querySelectorAll(`input[name="${f.id}"]:checked`)].map(el => el.value);
+    } else if (f.type === 'radio') {
+      const r = form.querySelector(`input[name="${f.id}"]:checked`);
+      data[f.id] = r ? r.value : '';
+    } else {
+      const el = form.querySelector(`[name="${f.id}"]`);
+      data[f.id] = el ? el.value : '';
+    }
+  });
+  const now = Date.now();
+  const existing = appData.records.find(r => r.subjId === entryState.subjId && r.tp === entryState.tp);
+  try {
+    if (existing) {
+      await apiFetch('/records', { method: 'POST', body: { ...existing, data, updatedAt: now } });
+    } else {
+      await apiFetch('/records', { method: 'POST', body: { studyId: curStudy.id, subjId: entryState.subjId, tp: entryState.tp, data, createdAt: now, updatedAt: now } });
+    }
+    await refreshCurrentPage();
+    toast('数据已保存！✓');
+    showPage('entry');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+async function delRec(id) {
+  if (!confirm('确定清除这条记录的所有数据？')) return;
+  try {
+    await apiFetch(`/records/${id}`, { method: 'DELETE' });
+    await refreshCurrentPage();
+    toast('记录已清除');
+    showPage('entry');
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+// 导出
+window.render_export = function() {
+  if (!curStudy) return requireStudy() || '';
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  const fields = curStudy.fields || [];
+  const filled = new Set(recs.map(r => `${r.subjId}_${r.tp}`)).size;
+  const total = subjs.length * tps.length;
+  const pct = total > 0 ? Math.round(filled / total * 100) : 0;
+  return `<div class="card"><div class="card-title">📤 数据导出</div><div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px 14px;font-size:13px;color:#166534;margin-bottom:20px"><strong>当前研究：${esc(curStudy.name)}</strong> &nbsp;·&nbsp; ${subjs.length} 名受试者 &nbsp;·&nbsp; ${filled}/${total} 条记录已填写（完成率 ${pct}%）</div><div style="font-size:14px;font-weight:600;margin-bottom:12px">选择导出格式</div><button class="exp-opt" onclick="exportWide()"><div class="exp-opt-title">📊 宽格式 Wide Format（推荐）</div><div class="exp-opt-desc">每名受试者一行，列名为"时间点_字段名"</div></button><button class="exp-opt" onclick="exportLong()"><div class="exp-opt-title">📋 长格式 Long Format</div><div class="exp-opt-desc">每名受试者每个时间点一行</div></button><button class="exp-opt" onclick="exportByTP()"><div class="exp-opt-title">📅 按时间点分别导出</div><div class="exp-opt-desc">每个时间点单独导出一个 CSV 文件</div></button><div class="warn-box" style="margin-top:6px"><strong>💡 提示：</strong>导出的 CSV 文件可直接用 Excel / WPS 打开。若出现中文乱码，请在 Excel 中通过"数据 → 从文本/CSV"导入，选择 UTF-8 编码即可解决。</div></div>`;
+};
+
+async function exportWide() {
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  const fields = curStudy.fields || [];
+  const baseH = ['受试者编号', '姓名/标识', '性别', '入组日期', '状态'];
+  const dataH = [];
+  tps.forEach(tp => fields.forEach(f => dataH.push(`${tp}_${f.label}${f.unit ? '(' + f.unit + ')' : ''}`)));
+  const rows = [baseH.concat(dataH)];
+  subjs.forEach(s => {
+    const row = [s.subjectId, s.name || '', s.sex || '', s.enrolledAt || '', s.status || ''];
+    tps.forEach(tp => {
+      const r = recs.find(r => r.subjId === s.id && r.tp === tp);
+      fields.forEach(f => { const v = r && r.data ? r.data[f.id] : ''; row.push(Array.isArray(v) ? v.join('; ') : v || ''); });
+    });
+    rows.push(row);
+  });
+  dlCSV(rows, `${curStudy.name}_宽格式_${ds()}.csv`);
+  toast('宽格式数据已导出！');
+}
+
+async function exportLong() {
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  const fields = curStudy.fields || [];
+  const hdr = ['受试者编号', '姓名/标识', '性别', '入组日期', '随访时间点', '录入日期'].concat(fields.map(f => f.label + (f.unit ? '(' + f.unit + ')' : '')));
+  const rows = [hdr];
+  subjs.forEach(s => {
+    tps.forEach(tp => {
+      const r = recs.find(x => x.subjId === s.id && x.tp === tp);
+      const row = [s.subjectId, s.name || '', s.sex || '', s.enrolledAt || '', tp, r ? new Date(r.updatedAt).toLocaleDateString('zh-CN') : ''];
+      fields.forEach(f => { const v = r && r.data ? r.data[f.id] : ''; row.push(Array.isArray(v) ? v.join('; ') : v || ''); });
+      rows.push(row);
+    });
+  });
+  dlCSV(rows, `${curStudy.name}_长格式_${ds()}.csv`);
+  toast('长格式数据已导出！');
+}
+
+async function exportByTP() {
+  const subjs = appData.subjects.filter(s => s.studyId === curStudy.id);
+  const recs = appData.records.filter(r => r.studyId === curStudy.id);
+  const tps = curStudy.timePoints || [];
+  const fields = curStudy.fields || [];
+  for (const tp of tps) {
+    const hdr = ['受试者编号', '姓名/标识', '性别', '入组日期'].concat(fields.map(f => f.label + (f.unit ? '(' + f.unit + ')' : '')));
+    const rows = [hdr];
+    subjs.forEach(s => {
+      const r = recs.find(x => x.subjId === s.id && x.tp === tp);
+      const row = [s.subjectId, s.name || '', s.sex || '', s.enrolledAt || ''];
+      fields.forEach(f => { const v = r && r.data ? r.data[f.id] : ''; row.push(Array.isArray(v) ? v.join('; ') : v || ''); });
+      rows.push(row);
+    });
+    dlCSV(rows, `${curStudy.name}_${tp}_${ds()}.csv`);
+  }
+  toast(`已导出 ${tps.length} 个时间点文件！`);
+}
+
+async function exportBackup() {
+  try {
+    const data = await apiFetch('/backup/export');
+    dlFile(`ClinData_Backup_${ds()}.json`, JSON.stringify(data, null, 2), 'application/json');
+    toast('备份已导出');
+  } catch (e) {
+    toast('导出失败: ' + e.message, 'error');
+  }
+}
+
+async function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      await apiFetch('/backup/import', { method: 'POST', body: data });
+      await refreshCurrentPage();
+      toast('数据已恢复');
+      showPage('dashboard');
+    } catch (e) {
+      toast('恢复失败: ' + e.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// Modal 辅助函数
+function closeModal() { document.getElementById('modalCt').innerHTML = ''; }
+function closeModalOut(e) { if (e.target.classList.contains('modal-ov')) closeModal(); }
+function showModal(html) { document.getElementById('modalCt').innerHTML = `<div class="modal-ov" onclick="closeModalOut(event)">${html}</div>`; }
+
+// 启动
+loadAppData().then(() => showPage('dashboard'));
+// 仪表盘页面：显示指定受试者的所有时间点数据
+window.showSubjectAllData = function(subjectId) {
+  const area = document.getElementById('dashboard_subject_data_area');
+  if (!area) return;
+  if (!subjectId) {
+    area.innerHTML = '<div class="empty" style="padding:30px">请从上方选择一个受试者</div>';
+    return;
+  }
+
+  const subj = appData.subjects.find(s => s.id === subjectId);
+  if (!subj) {
+    area.innerHTML = '<div class="empty" style="padding:30px">受试者不存在</div>';
+    return;
+  }
+
+  const tps = curStudy?.timePoints || [];
+  const fields = curStudy?.fields || [];
+  if (tps.length === 0 || fields.length === 0) {
+    area.innerHTML = '<div class="empty" style="padding:30px">当前研究尚未配置时间点或字段，请先完成研究设置和表单设计。</div>';
+    return;
+  }
+
+  // 获取该受试者的所有记录（按时间点映射）
+  const recordsMap = {};
+  appData.records.filter(r => r.studyId === curStudy.id && r.subjId === subjectId).forEach(r => {
+    recordsMap[r.tp] = r.data;
+  });
+
+  // 构建表格：行是时间点，列是字段
+  const headerRow = ['<th>时间点</th>', ...fields.map(f => `<th>${esc(f.label)}${f.unit ? ` (${f.unit})` : ''}</th>`)];
+  const bodyRows = tps.map(tp => {
+    const data = recordsMap[tp] || {};
+    const cells = fields.map(f => {
+      let val = data[f.id];
+      if (Array.isArray(val)) val = val.join('; ');
+      return `<td>${val !== undefined && val !== '' ? esc(String(val)) : '<span style="color:#ccc">—</span>'}</td>`;
+    });
+    return `<tr><td style="font-weight:600; background:#f8fafc">${esc(tp)}</td>${cells.join('')}</tr>`;
+  });
+
+  const html = `
+    <div style="margin-top:10px">
+      <div style="font-size:14px; font-weight:600; margin-bottom:12px">受试者：${esc(subj.subjectId)} ${subj.name ? '('+esc(subj.name)+')' : ''}</div>
+      <div class="tbl-wrap">
+        <table style="min-width:500px">
+          <thead><tr>${headerRow.join('')}</thead>
+          <tbody>${bodyRows.join('')}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  area.innerHTML = html;
+};
+</script>
+</body>
+</html>
